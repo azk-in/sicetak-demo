@@ -1,0 +1,39 @@
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+  header { background: #1565c0; color: #fff; padding: 14px 20px; }
+  header h2 { margin: 0; font-size: 20px; }
+  main { padding: 20px; max-width: 1000px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; vertical-align: top; }
+  input, select { padding: 7px; margin: 4px 0; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+  label { font-size: 13px; color: #555; }
+  button { padding: 7px 12px; border: 0; border-radius: 4px; cursor: pointer; background: #1565c0; color: #fff; margin: 2px; }
+  button.danger { background: #c62828; }
+  button.ghost { background: #777; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .row > div { flex: 1; min-width: 160px; }
+  .msg { padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+  .ok { background: #e8f5e9; }
+  .err { background: #ffebee; }
+  small { color: #666; }
+  body.menu-page { background: #e8e8e8; }
+  body.menu-page main { padding: 0; max-width: none; }
+  body.menu-page header { display: none; }
+  .menu-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .menu-card { background: #fff; border-radius: 16px; width: 320px; padding: 40px 28px 60px; text-align: center; box-sizing: border-box; }
+  .menu-judul { font-size: 34px; font-weight: 800; margin: 0 0 70px; color: #000; letter-spacing: 0.5px; }
+  .menu-btn { display: block; width: 100%; padding: 16px; margin: 0 0 30px; border: 0; border-radius: 10px; color: #fff; font-size: 18px; font-weight: 600; cursor: pointer; }
+  .menu-btn.utama { background: #2f5bff; }
+  .menu-btn.cek { background: #444; }
+  .menu-btn.admin { background: #777; font-size: 15px; padding: 14px; margin-top: 40px; }
+  .ringkasan { display: flex; gap: 12px; flex-wrap: wrap; }
+  .kartu { flex: 1; min-width: 160px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; }
+  .kartu b { display: block; font-size: 20px; margin-top: 4px; }
+  .invoice table { width: 100%; border-collapse: collapse; }
+  .invoice th, .invoice td { border-bottom: 1px solid #ddd; padding: 6px; text-align: left; font-size: 14px; }
+  @media print {
+    body * { visibility: hidden; }
+    #invoice, #invoice * { visibility: visible; }
+    #invoice { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 0; }
+    .noprint { display: none !important; }
+  }
