@@ -76,7 +76,7 @@ function viewPilihMode() {
   return `
     <div class="menu-wrap">
       <div class="menu-card">
-        <h1 class="menu-judul">SICETAK</h1>
+        <img src="logo.png" alt="Logo SICETAK" class="logo-menu">
         <button class="menu-btn utama" onclick="pilihMode('pelanggan')">Buat Pesanan</button>
         <button class="menu-btn cek" onclick="pilihMode('cek')">Cek Status Pesanan</button>
         <button class="menu-btn admin" onclick="pilihMode('admin')">Masuk Sebagai Admin</button>
@@ -352,3 +352,4 @@ function hapusPesanan(id) {
 }
 
 render();
+.logo-menu { display: block; width: 200px; height: auto; margin: 0 auto 60px; }
