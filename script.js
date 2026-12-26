@@ -352,4 +352,4 @@ function hapusPesanan(id) {
 }
 
 render();
-.logo-menu { display: block; width: 200px; height: auto; margin: 0 auto 60px; }
+
