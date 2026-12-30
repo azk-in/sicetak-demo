@@ -1,5 +1,10 @@
 const ADMIN_CODE = 'SICETAK2026';
-const KEY = 'sicetak-v2';
+const KEY = 'sicetak-v4';
+
+const AKUN_DEMO = [
+  { id: 1, username: 'azka', password: 'azka123', nama: 'Azka', email: 'azka@demo.com', no_hp: '081200000001' },
+  { id: 2, username: 'mahesa', password: 'mahesa123', nama: 'Mahesa', email: 'mahesa@demo.com', no_hp: '081200000002' }
+];
 
 const PRODUK = [
   { id: 1, nama: 'Brosur A4', harga: 1500 },
@@ -7,6 +12,7 @@ const PRODUK = [
   { id: 3, nama: 'Banner 60x160 cm', harga: 85000 }
 ];
 const STATUS = ['menunggu pembayaran', 'lunas', 'diproduksi', 'selesai'];
+const SUDAH_LUNAS = ['lunas', 'diproduksi', 'selesai'];
 
 function kosong() {
   return { pesanan: [], detail: [], nextId: { pesanan: 1, detail: 1 } };
@@ -31,7 +37,15 @@ function transaksi(fn) {
 let db = load();
 let mode = null;
 let adminOk = false;
+let pelangganAktif = null;
+let subView = 'pesan';
 let items = [{ produk: 1, jumlah: 1 }];
+let invoiceId = null;
+let fStatus = 'semua';
+let fCari = '';
+let hapusTarget = null;
+
+function akunAktif() { return AKUN_DEMO.find(a => a.id === pelangganAktif); }
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,31 +58,40 @@ function msg(teks, ok) {
   setTimeout(() => { el.innerHTML = ''; }, 4000);
 }
 
+function resetState() {
+  adminOk = false;
+  pelangganAktif = null;
+  subView = 'pesan';
+  items = [{ produk: 1, jumlah: 1 }];
+  invoiceId = null;
+  fStatus = 'semua';
+  fCari = '';
+  hapusTarget = null;
+}
+
 function render() {
   document.body.classList.toggle('menu-page', !mode);
   const app = document.getElementById('app');
   if (!mode) app.innerHTML = viewPilihMode();
-  else if (mode === 'pelanggan') { app.innerHTML = viewPelanggan() + invoiceHTML(); renderItems(); }
-  else if (mode === 'cek') app.innerHTML = viewCekStatus();
+  else if (mode === 'pelanggan') {
+    if (!pelangganAktif) app.innerHTML = viewLoginPelanggan();
+    else {
+      app.innerHTML = viewDashPelanggan();
+      if (subView === 'pesan') renderItems();
+    }
+  }
   else if (mode === 'admin' && !adminOk) app.innerHTML = viewLoginAdmin();
   else { app.innerHTML = viewAdmin(); renderTabelAdmin(); }
 }
 
 function pilihMode(m) {
   mode = m;
-  invoiceId = null;
-  fStatus = 'semua';
-  fCari = '';
-  adminOk = false;
-  items = [{ produk: 1, jumlah: 1 }];
+  resetState();
   render();
 }
 function keluar() {
   mode = null;
-  invoiceId = null;
-  fStatus = 'semua';
-  fCari = '';
-  adminOk = false;
+  resetState();
   render();
 }
 
@@ -77,24 +100,72 @@ function viewPilihMode() {
     <div class="menu-wrap">
       <div class="menu-card">
         <img src="logo.png" alt="Logo SICETAK" class="logo-menu">
-        <button class="menu-btn utama" onclick="pilihMode('pelanggan')">Buat Pesanan</button>
-        <button class="menu-btn cek" onclick="pilihMode('cek')">Cek Status Pesanan</button>
+        <button class="menu-btn utama" onclick="pilihMode('pelanggan')">Masuk Sebagai Pelanggan</button>
         <button class="menu-btn admin" onclick="pilihMode('admin')">Masuk Sebagai Admin</button>
       </div>
     </div>`;
 }
 
-function viewPelanggan() {
+function viewLoginPelanggan() {
+  return `
+    <div class="login-card">
+      <div class="login-head">
+        <img src="logo.png" alt="Logo SICETAK" class="login-logo">
+        <div>
+          <div class="login-judul">SICETAK</div>
+          <div class="login-sub">Sistem Informasi Pemesanan Percetakan Digital</div>
+        </div>
+      </div>
+      <label>Username</label>
+      <input id="p_nama" placeholder="Masukkan username">
+      <label>Password</label>
+      <input id="p_pass" type="password" placeholder="Masukkan password">
+      <button class="login-btn" onclick="masukPelanggan()">Masuk</button>
+      <hr>
+      <div class="demo-judul">Akun Demo</div>
+      <div class="demo-akun">azka / azka123</div>
+      <div class="demo-akun">mahesa / mahesa123</div>
+      <button class="ghost" onclick="keluar()">Kembali ke menu</button>
+    </div>`;
+}
+
+function masukPelanggan() {
+  const username = val('p_nama').toLowerCase();
+  const pass = document.getElementById('p_pass').value;
+  const akun = AKUN_DEMO.find(a => a.username === username && a.password === pass);
+  if (!akun) { msg('Username atau password salah', false); return; }
+  pelangganAktif = akun.id;
+  subView = 'pesan';
+  items = [{ produk: 1, jumlah: 1 }];
+  msg('Selamat datang, ' + akun.nama, true);
+  render();
+}
+
+function viewDashPelanggan() {
+  const p = akunAktif();
+  const tombol = (id, label) => `<button class="${subView === id ? '' : 'ghost'}" onclick="gantiSub('${id}')">${label}</button>`;
   return `
     <div class="card">
-      <button class="ghost" onclick="keluar()">Kembali</button>
-      <h3>Form Pesanan</h3>
-      <div class="row">
-        <div><label>Nama</label><input id="c_nama"></div>
-        <div><label>Email</label><input id="c_email" type="email"></div>
-        <div><label>No HP</label><input id="c_hp"></div>
+      <div class="row" style="align-items:center">
+        <h3 style="flex:1;margin:0">Halo, ${esc(p ? p.nama : '')}</h3>
+        ${tombol('pesan', 'Buat Pesanan')} ${tombol('status', 'Status Pesanan')}
+        <button class="danger" onclick="keluar()">Keluar</button>
       </div>
-      <h4>Item pesanan</h4>
+    </div>
+    ${subView === 'pesan' ? viewPesan() : viewStatusSaya()}
+    ${invoiceHTML()}`;
+}
+
+function gantiSub(s) {
+  subView = s;
+  if (s === 'pesan') items = [{ produk: 1, jumlah: 1 }];
+  render();
+}
+
+function viewPesan() {
+  return `
+    <div class="card">
+      <h3>Form Pesanan</h3>
       <div id="items"></div>
       <button class="ghost" onclick="tambahItem()">+ Tambah item</button>
       <p><b>Total: <span id="total"></span></b></p>
@@ -102,16 +173,28 @@ function viewPelanggan() {
     </div>`;
 }
 
-function viewCekStatus() {
+function viewStatusSaya() {
+  const daftar = db.pesanan.filter(o => o.id_pelanggan === pelangganAktif).slice().reverse();
+  if (daftar.length === 0) return `<div class="card"><p>Belum ada pesanan.</p></div>`;
+  const baris = daftar.map(o => {
+    const det = db.detail.filter(x => x.id_pesanan === o.id).map(x => `${esc(x.nama_produk)} x${x.jumlah}`).join('<br>');
+    return `
+      <tr>
+        <td>${esc(o.kode)}</td>
+        <td>${esc(o.tanggal)}</td>
+        <td>${det}</td>
+        <td>${rupiah(o.total)}</td>
+        <td><b>${esc(o.status)}</b></td>
+        <td><button class="ghost" onclick="bukaInvoice(${o.id})">Invoice</button></td>
+      </tr>`;
+  }).join('');
   return `
     <div class="card">
-      <button class="ghost" onclick="keluar()">Kembali</button>
-      <h3>Cek Status Pesanan</h3>
-      <div class="row">
-        <div><label>ID pesanan</label><input id="cek_kode" placeholder="contoh: P001"></div>
-        <div style="flex:0"><button onclick="cekStatus()">Cek</button></div>
-      </div>
-      <div id="hasil_cek"></div>
+      <h3>Status Pesanan Saya</h3>
+      <table>
+        <tr><th>ID</th><th>Tanggal</th><th>Item</th><th>Total</th><th>Status</th><th></th></tr>
+        ${baris}
+      </table>
     </div>`;
 }
 
@@ -140,74 +223,35 @@ function tambahItem() { items.push({ produk: 1, jumlah: 1 }); renderItems(); }
 function hapusItem(i) { if (items.length > 1) items.splice(i, 1); renderItems(); }
 
 function kirimPesanan() {
-  const nama = val('c_nama');
-  const email = val('c_email');
-  const hp = val('c_hp');
+  const pel = pelangganAktif;
   try {
     const noBaru = transaksi(d => {
-      if (!nama) throw new Error('Nama wajib diisi');
-      if (!email) throw new Error('Email wajib diisi');
-      if (!/\S+@\S+\.\S+/.test(email)) throw new Error('Format email tidak valid');
-      if (!hp) throw new Error('No HP wajib diisi');
+      const p = AKUN_DEMO.find(x => x.id === pel);
+      if (!p) throw new Error('Sesi tidak valid, silakan masuk ulang');
       if (items.length === 0) throw new Error('Minimal satu item');
       if (items.some(it => !(it.jumlah > 0))) throw new Error('Jumlah setiap item harus lebih dari 0');
 
       const id = d.nextId.pesanan++;
       let total = 0;
       items.forEach(it => {
-        const pr = PRODUK.find(p => p.id === it.produk);
+        const pr = PRODUK.find(x => x.id === it.produk);
         total += pr.harga * it.jumlah;
         d.detail.push({ id: d.nextId.detail++, id_pesanan: id, id_produk: pr.id, nama_produk: pr.nama, jumlah: it.jumlah, harga_satuan: pr.harga });
       });
-      d.pesanan.push({ id, kode: String(1000 + id), nama, email, no_hp: hp, tanggal: new Date().toISOString().slice(0, 10), total, status: 'menunggu pembayaran' });
+      d.pesanan.push({
+        id, kode: String(1000 + id), id_pelanggan: pel,
+        nama: p.nama, email: p.email, no_hp: p.no_hp,
+        tanggal: new Date().toISOString().slice(0, 10), total, status: 'menunggu pembayaran'
+      });
       return String(1000 + id);
     });
     items = [{ produk: 1, jumlah: 1 }];
-    const oBaru = db.pesanan.find(x => x.kode === noBaru);
-    invoiceId = oBaru ? oBaru.id : null;
-    msg('Pesanan berhasil dikirim. ID pesanan Anda: ' + noBaru + ' (simpan untuk cek status)', true);
+    const o = db.pesanan.find(x => x.kode === noBaru);
+    invoiceId = o ? o.id : null;
+    msg('Pesanan berhasil dikirim. ID pesanan: ' + noBaru + ' (tersimpan di Status Pesanan Anda)', true);
     render();
   } catch (e) { msg(e.message, false); }
 }
-
-function cekStatus() {
-  const kode = val('cek_kode').toUpperCase();
-  const wadah = document.getElementById('hasil_cek');
-  if (!kode) { wadah.innerHTML = '<p>Masukkan ID pesanan terlebih dahulu.</p>'; return; }
-  const o = db.pesanan.find(x => x.kode === kode);
-  if (!o) { wadah.innerHTML = '<div class="msg err">ID pesanan tidak ditemukan</div>'; return; }
-  const det = db.detail.filter(x => x.id_pesanan === o.id).map(x => `${esc(x.nama_produk)} x${x.jumlah}`).join('<br>');
-  wadah.innerHTML = `
-    <table>
-      <tr><th>ID pesanan</th><td>${esc(o.kode)}</td></tr>
-      <tr><th>Status</th><td><b>${esc(o.status)}</b></td></tr>
-      <tr><th>Item</th><td>${det}</td></tr>
-      <tr><th>Tanggal</th><td>${esc(o.tanggal)}</td></tr>
-      <tr><th>Total</th><td>${rupiah(o.total)}</td></tr>
-    </table>`;
-}
-
-function viewLoginAdmin() {
-  return `
-    <div class="card">
-      <h3>Login Admin</h3>
-      <label>Kode admin</label>
-      <input id="a_kode" type="password">
-      <button onclick="loginAdmin()">Masuk</button>
-      <button class="ghost" onclick="keluar()">Kembali</button>
-    </div>`;
-}
-
-function loginAdmin() {
-  if (val('a_kode') !== ADMIN_CODE) { msg('Kode admin salah', false); return; }
-  adminOk = true;
-  render();
-}
-
-let invoiceId = null;
-let fStatus = 'semua';
-let fCari = '';
-const SUDAH_LUNAS = ['lunas', 'diproduksi', 'selesai'];
 
 function invoiceHTML() {
   if (invoiceId === null) return '';
@@ -234,6 +278,25 @@ function invoiceHTML() {
 }
 function bukaInvoice(id) { invoiceId = id; render(); window.scrollTo(0, 0); }
 function tutupInvoice() { invoiceId = null; render(); }
+
+
+function viewLoginAdmin() {
+  return `
+    <div class="card">
+      <h3>Login Admin</h3>
+      <label>Kode admin</label>
+      <input id="a_kode" type="password">
+      <button onclick="loginAdmin()">Masuk</button>
+      <button class="ghost" onclick="keluar()">Kembali</button>
+      <p style="margin-top:16px"><small>Kode admin: <b>${ADMIN_CODE}</b></small></p>
+    </div>`;
+}
+
+function loginAdmin() {
+  if (val('a_kode') !== ADMIN_CODE) { msg('Kode admin salah', false); return; }
+  adminOk = true;
+  render();
+}
 
 function ringkasanHTML() {
   const hariIni = new Date().toISOString().slice(0, 10);
@@ -322,19 +385,19 @@ function viewAdmin() {
     </div>`;
 }
 
-let hapusTarget = null;
-
 function mintaHapus(id) { hapusTarget = id; render(); }
 function batalHapus() { hapusTarget = null; render(); }
 
 function ubahStatus(id, status) {
   try {
+    let kode = '';
     transaksi(d => {
       const o = d.pesanan.find(x => x.id === id);
       if (!o) throw new Error('Pesanan tidak ditemukan');
       o.status = status;
+      kode = o.kode;
     });
-    msg('Status pesanan #' + id + ' diubah menjadi "' + status + '"', true);
+    msg('Status pesanan ' + kode + ' diubah menjadi "' + status + '"', true);
     render();
   } catch (e) { msg(e.message, false); }
 }
@@ -352,4 +415,3 @@ function hapusPesanan(id) {
 }
 
 render();
-
